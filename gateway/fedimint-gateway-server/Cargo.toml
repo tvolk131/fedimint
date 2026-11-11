@@ -9,6 +9,7 @@ repository = { workspace = true }
 version = { workspace = true }
 
 [features]
+experimental-ptlc = ["dep:fedimint-gateway-ptlc", "dep:fedimint-simplicity-client"]
 tor = [
     "fedimint-client/tor",
     "fedimint-api-client/tor",
@@ -50,6 +51,8 @@ fedimint-cursed-redb = { workspace = true }
 fedimint-derive-secret = { workspace = true }
 fedimint-eventlog = { workspace = true }
 fedimint-gateway-common = { workspace = true }
+fedimint-gateway-ptlc = { workspace = true, optional = true }
+fedimint-simplicity-client = { workspace = true, optional = true, features = ["ptlc"] }
 fedimint-gateway-server-db = { workspace = true }
 fedimint-gateway-ui = { workspace = true }
 fedimint-gw-client = { workspace = true }

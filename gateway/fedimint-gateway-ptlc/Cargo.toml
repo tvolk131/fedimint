@@ -1,0 +1,43 @@
+[package]
+authors = { workspace = true }
+description = "Experimental gateway PTLC adapter with explicit external backend"
+edition = { workspace = true }
+license = { workspace = true }
+name = "fedimint-gateway-ptlc"
+repository = { workspace = true }
+version = { workspace = true }
+
+[features]
+# Deterministic, fault-injectable development backend. Never a Lightning node.
+simulator = []
+
+[dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+bitcoin = { workspace = true }
+fedimint-aead = { workspace = true }
+fedimint-client = { workspace = true }
+fedimint-core = { workspace = true }
+fedimint-derive-secret = { workspace = true }
+fedimint-simplicity-client = { workspace = true, features = ["ptlc"] }
+futures = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+simplicity-lang = { version = "=0.9.0", default-features = false, features = ["bitcoin"] }
+tokio = { workspace = true }
+
+[dev-dependencies]
+fedimint-cursed-redb = { workspace = true }
+tempfile = { workspace = true }
+fedimint-dummy-common = { workspace = true }
+fedimint-dummy-server = { workspace = true }
+fedimint-mintv2-common = { workspace = true }
+fedimint-mintv2-server = { workspace = true }
+fedimint-server = { workspace = true }
+fedimint-server-core = { workspace = true }
+fedimint-simplicity-server = { workspace = true }
+rand = { workspace = true }
+tbs = { workspace = true }
+
+[lints]
+workspace = true

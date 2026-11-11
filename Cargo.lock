@@ -3755,6 +3755,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "fedimint-gateway-ptlc"
+version = "0.13.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "bitcoin",
+ "fedimint-aead",
+ "fedimint-client",
+ "fedimint-core",
+ "fedimint-cursed-redb",
+ "fedimint-derive-secret",
+ "fedimint-dummy-common",
+ "fedimint-dummy-server",
+ "fedimint-mintv2-common",
+ "fedimint-mintv2-server",
+ "fedimint-server",
+ "fedimint-server-core",
+ "fedimint-simplicity-client",
+ "fedimint-simplicity-server",
+ "fedimint-tbs",
+ "futures",
+ "rand 0.8.5",
+ "serde",
+ "serde_json",
+ "simplicity-lang",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "fedimint-gateway-server"
 version = "0.13.0"
 dependencies = [
@@ -3785,6 +3815,7 @@ dependencies = [
  "fedimint-dummy-server",
  "fedimint-eventlog",
  "fedimint-gateway-common",
+ "fedimint-gateway-ptlc",
  "fedimint-gateway-server-db",
  "fedimint-gateway-ui",
  "fedimint-gw-client",
@@ -3802,6 +3833,7 @@ dependencies = [
  "fedimint-mint-client",
  "fedimint-mintv2-client",
  "fedimint-rocksdb",
+ "fedimint-simplicity-client",
  "fedimint-testing",
  "fedimint-testing-core",
  "fedimint-tonic-lnd",

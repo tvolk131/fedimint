@@ -14,6 +14,9 @@
 #![allow(clippy::large_futures)]
 #![allow(clippy::struct_field_names)]
 
+#[cfg(feature = "experimental-ptlc")]
+pub use fedimint_gateway_ptlc as ptlc;
+
 pub mod client;
 pub mod config;
 pub mod envs;
@@ -743,6 +746,8 @@ impl Gateway {
         // Gateway module will be attached when the federation clients are created
         // because the LN RPC will be injected with `GatewayClientGen`.
         let mut registry = ClientModuleInitRegistry::new();
+        #[cfg(feature = "experimental-ptlc")]
+        registry.attach(fedimint_simplicity_client::SimplicityClientInit::default());
         registry.attach(MintClientInit);
         registry.attach(MintV2ClientInit);
         registry.attach(WalletClientInit::new(dyn_bitcoin_rpc));

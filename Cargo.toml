@@ -49,6 +49,7 @@ members = [
     "fuzz",
     "gateway/fedimint-gateway-client",
     "gateway/fedimint-gateway-common",
+    "gateway/fedimint-gateway-ptlc",
     "gateway/fedimint-gateway-server",
     "gateway/fedimint-gateway-server-db",
     "gateway/fedimint-gateway-ui",
@@ -199,6 +200,7 @@ fedimint-dummy-server = { path = "./modules/fedimint-dummy-server", version = "=
 fedimint-empty-common = { path = "./modules/fedimint-empty-common", version = "=0.13.0" }
 fedimint-eventlog = { path = "./fedimint-eventlog", version = "=0.13.0" }
 fedimint-gateway-common = { package = "fedimint-gateway-common", path = "./gateway/fedimint-gateway-common", version = "=0.13.0" }
+fedimint-gateway-ptlc = { path = "./gateway/fedimint-gateway-ptlc", version = "=0.13.0" }
 fedimint-gateway-server = { package = "fedimint-gateway-server", path = "./gateway/fedimint-gateway-server", version = "=0.13.0" }
 fedimint-gateway-server-db = { package = "fedimint-gateway-server-db", path = "./gateway/fedimint-gateway-server-db", version = "=0.13.0" }
 fedimint-gateway-ui = { package = "fedimint-gateway-ui", path = "./gateway/fedimint-gateway-ui", version = "=0.13.0" }
