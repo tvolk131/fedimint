@@ -1,5 +1,6 @@
 use bitcoin::hashes::{Hash, sha256};
 use fedimint_core::config::FederationId;
+use fedimint_core::encoding::Encodable as _;
 use fedimint_derive_secret::DerivableSecret;
 
 use super::{BuiltinTemplates, ContractDescriptor, ContractTemplates, WalletKeys};
@@ -74,4 +75,107 @@ fn descriptors_reproduce_policies_and_preserve_application_context() {
     assert!(alice.program(&recovered, &OriginalTemplates).is_err());
     unsupported.application_data = vec![0; 1024];
     assert!(alice.encrypt(&unsupported).is_err());
+}
+
+#[test]
+fn party_envelopes_are_recognized_without_optional_policy_support() {
+    let alice = keys(1, 2, 3);
+    let bob = keys(2, 2, 3);
+    let mut unsupported = ContractDescriptor::owner([5; 32]);
+    unsupported.template = "ptlc-escrow".to_owned();
+    let mut envelope = b"FMP1".to_vec();
+    envelope.extend(
+        (
+            alice.encrypt(&unsupported).unwrap(),
+            bob.encrypt(&ContractDescriptor::owner([6; 32])).unwrap(),
+        )
+            .consensus_encode_to_vec(),
+    );
+    let restored = alice.decrypt(&envelope).unwrap().unwrap();
+    assert_eq!(restored, unsupported);
+    assert!(alice.program(&restored, &BuiltinTemplates).is_err());
+    assert!(keys(3, 2, 3).decrypt(&envelope).unwrap().is_none());
+
+    for bytes in [b"FMP1".to_vec(), vec![b'F', b'M', b'P', b'1', 0xff]] {
+        // A truncated public container cannot block an unrelated wallet.
+        assert!(alice.decrypt(&bytes).unwrap().is_none());
+    }
+    let mut nested = b"FMP1".to_vec();
+    nested.extend((envelope.clone(), envelope).consensus_encode_to_vec());
+    assert!(alice.decrypt(&nested).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn recovery_fails_closed_for_owned_unsupported_party_policy() {
+    use std::sync::Arc;
+
+    use fedimint_core::core::DynOutput;
+    use fedimint_core::db::Database;
+    use fedimint_core::db::mem_impl::MemDatabase;
+    use fedimint_core::module::CommonModuleInit as _;
+    use fedimint_core::module::registry::ModuleDecoderRegistry;
+    use fedimint_core::session_outcome::{AcceptedItem, ConsensusItem, SessionOutcome};
+    use fedimint_core::transaction::{Transaction, TransactionSignature};
+    use fedimint_core::{Amount, PeerId};
+
+    let alice = keys(1, 2, 3);
+    let mut unsupported = ContractDescriptor::owner([5; 32]);
+    unsupported.template = "ptlc-escrow".to_owned();
+    let mut annotation = b"FMP1".to_vec();
+    annotation.extend(
+        (
+            alice.encrypt(&unsupported).unwrap(),
+            keys(2, 2, 3)
+                .encrypt(&ContractDescriptor::owner([6; 32]))
+                .unwrap(),
+        )
+            .consensus_encode_to_vec(),
+    );
+    let program =
+        crate::owner_program(alice.signing_key(&unsupported).x_only_public_key().0).unwrap();
+    let output = program
+        .output(Amount::from_sats(1), [0; 32], annotation)
+        .unwrap();
+    let history = SessionOutcome {
+        items: vec![AcceptedItem {
+            peer: PeerId::from(0),
+            item: ConsensusItem::Transaction(Transaction {
+                inputs: vec![],
+                outputs: vec![DynOutput::from_typed(3, output)],
+                nonce: [0; 8],
+                signatures: TransactionSignature::NaiveMultisig(vec![]),
+            }),
+        }],
+    };
+    for seed in [1, 3] {
+        let database = Database::new(
+            MemDatabase::new(),
+            ModuleDecoderRegistry::from_iter([(
+                3,
+                crate::common::KIND,
+                crate::common::SimplicityCommonInit::decoder(),
+            )]),
+        );
+        let store = crate::wallet::WalletStore::open(
+            database,
+            &DerivableSecret::new_root(&[seed; 32], b"test"),
+            FederationId(sha256::Hash::from_byte_array([2; 32])),
+            3,
+            Arc::new(BuiltinTemplates),
+        )
+        .await
+        .unwrap();
+        let recovered = store.apply_session(0, &history, true).await;
+        if seed == 1 {
+            assert!(
+                recovered
+                    .unwrap_err()
+                    .to_string()
+                    .contains("unsupported contract template")
+            );
+        } else {
+            recovered.unwrap();
+            assert!(store.contracts().await.is_empty());
+        }
+    }
 }

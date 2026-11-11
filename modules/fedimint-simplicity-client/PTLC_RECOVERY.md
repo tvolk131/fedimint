@@ -7,6 +7,11 @@ and the immutable `ptlc-escrow`/`ptlc-capsule` v1 templates. Custom applications
 can delegate these template names to this registry. Nothing changes guardian
 consensus or default client application policy.
 
+Two-party envelope recognition is unconditional. A binary without PTLC policy
+support still recognizes its own encrypted descriptor and reports an unsupported
+owned template; it must not report successful recovery while silently omitting
+refundable escrows. Other wallets' envelopes remain ignored.
+
 ## Setup protocol
 
 1. Each party obtains `wallet.ptlc_recovery_keys()` and chooses a fresh random
@@ -25,6 +30,8 @@ consensus or default client application policy.
    result to `Ptlc::output`. It must fit the consensus 1 KiB annotation limit.
    The sender can publish recipient-prepared bytes without knowing its root.
    Authenticate inclusion and the exact funded outpoint before signing.
+   This envelope supports one owned role per wallet root; same-root self-payments
+   are rejected during ordinary wallet preparation.
 3. Prepare a `ClaimProposal`: exactly one original escrow input and one v1
    native owner output created by the recipient's `receive`, its exact output
    bytes (including annotation), nonce and claimant's full outer claim key.

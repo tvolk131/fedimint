@@ -251,30 +251,6 @@ pub fn escrow_annotations(funder: Vec<u8>, recipient: Vec<u8>) -> anyhow::Result
     );
     Ok(bytes)
 }
-pub(crate) fn decrypt_parties(
-    keys: &WalletKeys,
-    bytes: &[u8],
-) -> anyhow::Result<Option<ContractDescriptor>> {
-    if bytes.len() > common::MAX_RECOVERY_BYTES {
-        return Ok(None);
-    }
-    let Ok((first, second)) =
-        <(Vec<u8>, Vec<u8>)>::consensus_decode_whole(&bytes[4..], &Default::default())
-    else {
-        return Ok(None);
-    };
-    if !first.starts_with(b"FMS1") || !second.starts_with(b"FMS1") {
-        return Ok(None);
-    }
-    let first = keys.decrypt(&first)?;
-    let second = keys.decrypt(&second)?;
-    ensure!(
-        first.is_none() || second.is_none(),
-        "ambiguous PTLC party annotations"
-    );
-    Ok(first.or(second))
-}
-
 /// Recovered capabilities, with all sensitive fields redacted from Debug.
 /// `ClaimReady` requires a confirmed capsule and a locally recoverable scalar.
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -395,8 +371,8 @@ impl WalletStore {
                     .find(|entry| entry.transaction.tx_hash() == txid)
                     .context("missing confirmed PTLC spend")?
                     .transaction;
-                // A confirmed spend determines the branch by executing each
-                // original policy path, not by scalar extraction or API hints.
+                // Identify the branch from the distinct authorization keys in
+                // the authenticated accepted spend, never from scalar extraction.
                 let path =
                     capsule::confirmed_path(*point, &terms.ptlc, self.federation, self.module, tx)?;
                 match path {

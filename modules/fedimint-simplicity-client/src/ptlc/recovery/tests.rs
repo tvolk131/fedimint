@@ -259,7 +259,7 @@ async fn root_only_recovery_requires_confirmed_capsule_and_preserves_terminal_hi
     let fixture = Fixture::new();
     let before = wallet(2).await;
     before
-        .apply_session(0, &session(&[fixture.funding.clone()]), true)
+        .apply_session(0, &session(std::slice::from_ref(&fixture.funding)), true)
         .await
         .unwrap();
     let recovered = before.recovered_ptlcs().await.unwrap().remove(0);
@@ -318,7 +318,7 @@ async fn root_only_recovery_requires_confirmed_capsule_and_preserves_terminal_hi
     expired.block_count = 100;
     assert!(ready.exact_claim(&keys(2), &expired).is_err());
     restored
-        .apply_session(1, &session(&[claim.clone()]), true)
+        .apply_session(1, &session(std::slice::from_ref(&claim)), true)
         .await
         .unwrap();
     assert_eq!(
@@ -332,7 +332,7 @@ async fn root_only_recovery_requires_confirmed_capsule_and_preserves_terminal_hi
         .await
         .unwrap();
     terminal
-        .apply_session(1, &session(&[claim.clone()]), true)
+        .apply_session(1, &session(std::slice::from_ref(&claim)), true)
         .await
         .unwrap();
     assert_eq!(
@@ -410,7 +410,7 @@ async fn recovered_refund_needs_only_dedicated_key_and_stale_claim_is_terminal()
     ]);
     let restored = wallet(1).await;
     restored
-        .apply_session(0, &session(&[fixture.funding.clone()]), true)
+        .apply_session(0, &session(std::slice::from_ref(&fixture.funding)), true)
         .await
         .unwrap();
     let recovered = restored.recovered_ptlcs().await.unwrap().remove(0);
@@ -463,7 +463,7 @@ async fn recovered_refund_needs_only_dedicated_key_and_stale_claim_is_terminal()
     refund.inputs[0] = fedimint_core::core::DynInput::from_typed(MODULE, input);
     crate::sign_transaction(&mut refund, &[refund_key]).unwrap();
     restored
-        .apply_session(1, &session(&[refund.clone()]), true)
+        .apply_session(1, &session(std::slice::from_ref(&refund)), true)
         .await
         .unwrap();
     assert_eq!(

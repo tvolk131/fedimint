@@ -62,6 +62,9 @@ pub struct SuccessorPosition {
 /// guardians their policy or storing contract source outside the federation.
 pub trait ContractTemplates: fmt::Debug + Send + Sync {
     /// Apply template-specific wallet policy, not guardian consensus rules.
+    /// Discovery also uses this to ignore copied annotations attached to an
+    /// incompatible output. Unsupported authenticated templates must fail in
+    /// `compile` instead of being silently treated as foreign holdings.
     fn validate_output(
         &self,
         _descriptor: &ContractDescriptor,
@@ -199,9 +202,8 @@ impl WalletKeys {
     /// and is ignored. Once authenticated, an unknown or malformed descriptor
     /// is an error: do not silently finish recovery with missing owned state.
     pub fn decrypt(&self, annotation: &[u8]) -> anyhow::Result<Option<ContractDescriptor>> {
-        #[cfg(feature = "ptlc")]
         if annotation.starts_with(b"FMP1") {
-            return crate::ptlc::recovery::decrypt_parties(self, annotation);
+            return self.decrypt_parties(annotation);
         }
         if annotation.len() > common::MAX_RECOVERY_BYTES || !annotation.starts_with(ENVELOPE) {
             return Ok(None);
@@ -220,6 +222,35 @@ impl WalletKeys {
             "unsupported recovery descriptor version"
         );
         Ok(Some(descriptor))
+    }
+
+    /// Envelope recognition is independent of template support. An owned
+    /// unsupported policy must reach the normal recovery error even when the
+    /// corresponding optional client feature is not compiled in.
+    fn decrypt_parties(&self, annotation: &[u8]) -> anyhow::Result<Option<ContractDescriptor>> {
+        if annotation.len() > common::MAX_RECOVERY_BYTES {
+            return Ok(None);
+        }
+        let Some(encoded) = annotation.strip_prefix(b"FMP1") else {
+            return Ok(None);
+        };
+        let Ok((first, second)) =
+            <(Vec<u8>, Vec<u8>)>::consensus_decode_whole(encoded, &Default::default())
+        else {
+            return Ok(None);
+        };
+        // Only ordinary envelopes can be nested: no recursive containers or
+        // adversary-controlled decoding depth.
+        if !first.starts_with(ENVELOPE) || !second.starts_with(ENVELOPE) {
+            return Ok(None);
+        }
+        let first = self.decrypt(&first)?;
+        let second = self.decrypt(&second)?;
+        ensure!(
+            first.is_none() || second.is_none(),
+            "ambiguous party annotations"
+        );
+        Ok(first.or(second))
     }
 
     pub fn program(
