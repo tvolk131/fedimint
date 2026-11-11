@@ -11,6 +11,7 @@
 
 use anyhow::{Context as _, ensure};
 use bitcoin::hashes::{Hash as _, sha256};
+use fedimint_core::encoding::{Decodable, Encodable};
 use fedimint_core::secp256k1::schnorr::Signature;
 use fedimint_core::secp256k1::{Keypair, PublicKey, SECP256K1, SecretKey, XOnlyPublicKey};
 use schnorr_fun::adaptor::{Adaptor, EncryptedSign, EncryptedSignature};
@@ -22,12 +23,14 @@ use crate::common::assets::AssetBundle;
 use crate::compiler::{U256, Value, ValueConstructible, WitnessValues, arguments, witnesses};
 use crate::{ContractProgram, placeholder_signature};
 
+pub mod recovery;
+
 #[cfg(test)]
 mod tests;
 
 /// Public terms that both parties must authenticate before funding/signing.
 /// The point commits to an exact scalar, including its sign; it is not x-only.
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, Encodable, Decodable)]
 pub struct Ptlc {
     /// Funder's claim-signing key, used only through adaptor signing.
     pub funder: XOnlyPublicKey,
@@ -82,7 +85,7 @@ impl Ptlc {
     }
 
     /// Low-level output. Recovery bytes must be supplied by the application;
-    /// the persistent wallet has no built-in PTLC descriptor.
+    /// [`recovery`] provides explicitly registered, encrypted role descriptors.
     pub fn output(&self, recovery: Vec<u8>) -> anyhow::Result<ContractOutput> {
         self.program()?
             .output(self.amount, self.payment_commitment(), recovery)

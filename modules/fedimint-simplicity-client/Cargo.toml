@@ -10,7 +10,7 @@ version = { workspace = true }
 
 [features]
 # Client-side examples only; no additional guardian primitives or wire types.
-ptlc = ["dep:schnorr_fun", "dep:sha2"]
+ptlc = ["dep:schnorr_fun", "dep:sha2", "dep:simplicity-lang"]
 
 [dependencies]
 anyhow = { workspace = true }
@@ -31,6 +31,8 @@ sha2 = { workspace = true, optional = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
+
+simplicity-lang = { version = "=0.9.0", default-features = false, features = ["bitcoin"], optional = true }
 
 [dev-dependencies]
 clap = { workspace = true, features = ["derive"] }

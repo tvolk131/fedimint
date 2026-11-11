@@ -349,7 +349,10 @@ impl WalletStore {
                     // Anybody can copy a public ciphertext onto an unrelated
                     // policy. It must neither create a false holding nor block
                     // recovery of the genuine wallet.
-                    (version == output.version && program.cmr() == output.cmr).then_some(descriptor)
+                    (version == output.version
+                        && program.cmr() == output.cmr
+                        && self.templates.validate_output(&descriptor, output).is_ok())
+                    .then_some(descriptor)
                 } else {
                     None
                 };

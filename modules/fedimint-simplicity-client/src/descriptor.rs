@@ -199,6 +199,10 @@ impl WalletKeys {
     /// and is ignored. Once authenticated, an unknown or malformed descriptor
     /// is an error: do not silently finish recovery with missing owned state.
     pub fn decrypt(&self, annotation: &[u8]) -> anyhow::Result<Option<ContractDescriptor>> {
+        #[cfg(feature = "ptlc")]
+        if annotation.starts_with(b"FMP1") {
+            return crate::ptlc::recovery::decrypt_parties(self, annotation);
+        }
         if annotation.len() > common::MAX_RECOVERY_BYTES || !annotation.starts_with(ENVELOPE) {
             return Ok(None);
         }

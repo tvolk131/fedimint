@@ -6,9 +6,11 @@ ordinary BIP340 signatures and their agreed Bitcoin block count. No new jets,
 consensus rules, server endpoints, or guardian secrets are added.
 
 This is an experimental example, not a complete Lightning implementation. It
-does not implement invoices, routing, a gateway driver, offline receiving, or a
-persistent-wallet recovery descriptor for PTLCs. The caller must retain the
-terms, original template, signing keys and off-chain adaptor transcripts.
+does not implement invoices, routing, a gateway driver or offline receiving.
+The low-level helpers require retained terms, keys and adaptor transcripts.
+The explicitly registered [mnemonic recovery layer](PTLC_RECOVERY.md) adds
+encrypted role descriptors, separately anchored claim authorization and durable
+exact-transaction submission; it is not enabled by the default wallet policy.
 
 ## Contract and signing protocol
 
