@@ -302,6 +302,12 @@ impl<'a> Adapter<'a> {
                 && input.claim_key.x_only_public_key().0 == terms.claimant,
             "wrong escrow or claim authority"
         );
+        if payment.direction == Direction::Outgoing {
+            ensure!(
+                input.claim_key == self.key.public_key(),
+                "outgoing claim requires the gateway's exact full public key"
+            );
+        }
         let expected = terms.program()?.input(
             payment.escrow,
             input.claim_key,
@@ -409,9 +415,9 @@ impl<'a> Adapter<'a> {
             // paying. Failure retains the ID and never authorizes a new start.
             let snapshot = self.federation.snapshot(&request.payment).await?;
             self.validate(&request.payment, &request.proposal, &snapshot)?;
-            match self.backend.start(id, &request.payment.external).await {
-                Ok(status) => self.apply_external(id, status).await?,
-                Err(_) => {} // transport uncertainty: durable lookup only
+            // Transport uncertainty permits durable lookup only.
+            if let Ok(status) = self.backend.start(id, &request.payment.external).await {
+                self.apply_external(id, status).await?;
             }
         } else {
             self.reconcile_locked(id).await?;

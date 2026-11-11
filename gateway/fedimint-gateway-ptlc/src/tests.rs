@@ -492,6 +492,45 @@ async fn reject_negated_scalar_and_reconcile_authentic_result_without_repaying()
 }
 
 #[tokio::test]
+async fn outgoing_negated_full_claim_key_is_rejected_before_external_payment() {
+    let f = Fixture::new(Direction::Outgoing).await;
+    let adapter = f.adapter();
+    let mut request = f.request();
+    let negated = f.gateway.public_key().negate(SECP256K1);
+    assert_eq!(
+        negated.x_only_public_key().0,
+        f.gateway.public_key().x_only_public_key().0
+    );
+    request.proposal.inputs[0] = DynInput::from_typed(
+        SIMP,
+        f.payment
+            .terms
+            .program()
+            .unwrap()
+            .input(
+                f.payment.escrow,
+                negated,
+                Ptlc::placeholder_witnesses(SpendPath::Claim),
+            )
+            .unwrap(),
+    );
+    let digest = adapter.digest(&request.proposal).unwrap();
+    let authorization = AdaptorSignature::encrypt(&f.funder, f.payment.terms.payment_point, digest);
+    assert!(authorization.verify(
+        f.payment.terms.funder,
+        f.payment.terms.payment_point,
+        digest
+    ));
+    request.adaptor = Some(authorization);
+    let error = adapter.start(request).await.unwrap_err();
+    assert!(error.to_string().contains("exact full public key"));
+    assert_eq!(f.node.starts(), 0);
+    assert!(adapter.payments().await.is_empty());
+    adapter.start(f.request()).await.unwrap();
+    assert_eq!(f.node.starts(), 1);
+}
+
+#[tokio::test]
 async fn reject_altered_terms_proposals_adaptors_and_unfunded_outpoints_before_payment() {
     let f = Fixture::new(Direction::Outgoing).await;
     let adapter = f.adapter();
