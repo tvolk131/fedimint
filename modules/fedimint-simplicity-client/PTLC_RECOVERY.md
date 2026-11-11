@@ -44,6 +44,11 @@ refundable escrows. Other wallets' envelopes remain ignored.
    During negotiation only, adjust the output amount and request a new funder
    authorization until output plus fee exactly equals escrow value. Bound
    negotiation retries in the application. Never change a submitted proposal.
+   For an application that sizes fees conservatively, explicitly opt into
+   `capsule_with_fee_limit(&descriptor, proposal, &adaptor, max_fee)`. This
+   permits overpayment while bounding the entire escrow-minus-payout difference;
+   it still rejects underfunding and preserves the exact authorized transaction.
+   Overpayment requires federation core consensus version **2.1 or later**.
 5. `capsule_anchor` checks the authorization, local scalar, native owner payout,
    execution, balance and resource limits against a fresh quorum-authenticated
    pruning snapshot. It returns a zero-valued, recoverable owner output with a
@@ -55,7 +60,7 @@ refundable escrows. Other wallets' envelopes remain ignored.
 The separate anchor avoids circularity: the funder's adaptor binds the funded
 escrow's outpoint, while putting that signature in the funding annotation would
 change the funding transaction ID. Capsules contain only the original outpoint,
-exact payout output, nonce/claim key, application context and compact adaptor;
+exact payout output, nonce/claim key, fee policy, application context and compact adaptor;
 the versioned template regenerates the program and signatures. Neither the
 payment scalar nor plaintext authorization is put in public history. The
 capsule remains discoverable after its zero-valued anchor is spent.
@@ -128,5 +133,10 @@ TLS/WebSocket/Aleph guardians with simulated Bitcoin and Dummy native funding;
 it tests fresh-DB recovery, actual claim/refund spends, spent payout history,
 foreign roots and a stopped-executor restart plus quorum loss preserving every transaction byte.
 The existing `tests::ptlc` suite separately covers real core processing and Mint
-v2 conservation. These tests do not establish live Lightning behavior, network
+v2 conservation. The four-guardian `tests/assets/network/wallet/ptlc_gateway.rs`
+test composes a confirmed capsule, fresh-database mnemonic recovery and exact
+claim submission with the [gateway adapter](../../gateway/fedimint-gateway-ptlc/README.md).
+It settles a simulated external incoming hold only after reading the accepted
+claim witness, including adapter restart and duplicate-request checks.
+These tests do not establish live Lightning behavior, network
 partition safety margins, or production fee calibration.

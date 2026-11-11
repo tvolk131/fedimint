@@ -11,6 +11,10 @@ The low-level helpers require retained terms, keys and adaptor transcripts.
 The explicitly registered [mnemonic recovery layer](PTLC_RECOVERY.md) adds
 encrypted role descriptors, separately anchored claim authorization and durable
 exact-transaction submission; it is not enabled by the default wallet policy.
+The separate [gateway adapter](../../gateway/fedimint-gateway-ptlc/README.md)
+connects these proposals to authenticated federation history and a persistent
+external-payment state machine. It includes an explicit PTLC backend interface
+and development simulator; a live Lightning backend is still required.
 
 ## Contract and signing protocol
 

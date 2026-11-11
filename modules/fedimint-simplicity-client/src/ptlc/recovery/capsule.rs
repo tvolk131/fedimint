@@ -63,6 +63,9 @@ impl ClaimProposal {
 #[derive(Clone, Eq, PartialEq, Encodable, Decodable)]
 pub struct RecoveryCapsule {
     pub proposal: ClaimProposal,
+    /// None preserves exact balance. Some explicitly authorizes bounded fee
+    /// overpayment on federations with core consensus version >= 2.1.
+    fee_limit: Option<Amount>,
     context: [u8; 32],
     r: [u8; 32],
     s: [u8; 32],
@@ -87,6 +90,15 @@ impl RecoveryCapsule {
         descriptor: &ContractDescriptor,
     ) -> anyhow::Result<()> {
         let terms = keys.validate_descriptor(descriptor)?;
+        if let Some(limit) = self.fee_limit {
+            let charged = terms
+                .ptlc
+                .amount
+                .msats
+                .checked_sub(self.proposal.output.amount.msats)
+                .context("claim payout exceeds escrow")?;
+            ensure!(charged <= limit.msats, "claim exceeds agreed fee ceiling");
+        }
         ensure!(
             terms.role == RecoveryRole::Recipient && terms.context == self.context,
             "wrong capsule role/context"
@@ -195,13 +207,16 @@ impl RecoveryCapsule {
     ) -> anyhow::Result<Transaction> {
         let tx = self.signed(keys, descriptor, snapshot)?;
         let terms = terms(descriptor)?;
+        let required = self
+            .proposal
+            .output
+            .amount
+            .msats
+            .checked_add(exact_fee(&tx)?.msats)
+            .context("claim amount overflow")?;
         ensure!(
-            self.proposal
-                .output
-                .amount
-                .msats
-                .checked_add(exact_fee(&tx)?.msats)
-                == Some(terms.ptlc.amount.msats),
+            required == terms.ptlc.amount.msats
+                || (self.fee_limit.is_some() && required < terms.ptlc.amount.msats),
             "exact PTLC claim is not fully funded"
         );
         common::resources::check_transaction(&tx)?;
@@ -247,9 +262,32 @@ impl RecoveryKeys {
         proposal: ClaimProposal,
         authorization: &AdaptorSignature,
     ) -> anyhow::Result<RecoveryCapsule> {
+        self.make_capsule(descriptor, proposal, authorization, None)
+    }
+    /// Explicitly authorize conservative fee overpayment, bounded by the entire
+    /// escrow-minus-payout difference. Requires core consensus version >= 2.1;
+    /// older federations reject overpayment. Outputs and nonce remain
+    /// immutable.
+    pub fn capsule_with_fee_limit(
+        &self,
+        descriptor: &ContractDescriptor,
+        proposal: ClaimProposal,
+        authorization: &AdaptorSignature,
+        max_fee: Amount,
+    ) -> anyhow::Result<RecoveryCapsule> {
+        self.make_capsule(descriptor, proposal, authorization, Some(max_fee))
+    }
+    fn make_capsule(
+        &self,
+        descriptor: &ContractDescriptor,
+        proposal: ClaimProposal,
+        authorization: &AdaptorSignature,
+        fee_limit: Option<Amount>,
+    ) -> anyhow::Result<RecoveryCapsule> {
         let terms = self.validate_descriptor(descriptor)?;
         let capsule = RecoveryCapsule {
             proposal,
+            fee_limit,
             context: terms.context,
             r: authorization.0.R.to_xonly_bytes(),
             s: authorization.0.s_hat.to_bytes(),

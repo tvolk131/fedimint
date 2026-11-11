@@ -498,5 +498,6 @@ async fn direct_sender_receipts_restore_history_without_owning_recipient_contrac
 
 mod ecash;
 mod pruning;
+mod ptlc_gateway;
 mod ptlc_recovery;
 mod receipts;

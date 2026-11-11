@@ -4975,6 +4975,7 @@ dependencies = [
  "fedimint-dummy-client",
  "fedimint-dummy-common",
  "fedimint-dummy-server",
+ "fedimint-gateway-ptlc",
  "fedimint-logging",
  "fedimint-metrics",
  "fedimint-mintv2-client",

@@ -255,6 +255,76 @@ fn encrypted_roles_are_bounded_scoped_and_distinct() {
 }
 
 #[tokio::test]
+async fn conservative_fee_overpayment_requires_explicit_bounded_authorization() {
+    let fixture = Fixture::new();
+    let recipient = keys(2);
+    let exact = fixture.capsule();
+    let mut proposal = exact.proposal.clone();
+    proposal.output.amount.msats -= 100;
+    let charged = fixture.terms.amount - proposal.output.amount;
+    let authorize = |proposal: &ClaimProposal| {
+        AdaptorSignature::encrypt(
+            &keys(1).role_key([11; 32], RecoveryKeyRole::Funder),
+            fixture.terms.payment_point,
+            proposal
+                .digest(federation(), MODULE, &fixture.terms)
+                .unwrap(),
+        )
+    };
+    let authorization = authorize(&proposal);
+    let strict = recipient
+        .capsule(&fixture.recipient, proposal.clone(), &authorization)
+        .unwrap();
+    assert!(
+        recipient
+            .capsule_anchor(&fixture.recipient, &strict, &fixture.snapshot)
+            .is_err()
+    );
+    assert!(
+        recipient
+            .capsule_with_fee_limit(
+                &fixture.recipient,
+                proposal.clone(),
+                &authorization,
+                Amount::from_msats(charged.msats - 1),
+            )
+            .is_err()
+    );
+    let capsule = recipient
+        .capsule_with_fee_limit(&fixture.recipient, proposal, &authorization, charged)
+        .unwrap();
+    let anchor = recipient
+        .capsule_anchor(&fixture.recipient, &capsule, &fixture.snapshot)
+        .unwrap();
+    let restored = wallet(2).await;
+    restored
+        .apply_session(
+            0,
+            &session(&[fixture.funding.clone(), output_tx(vec![anchor])]),
+            true,
+        )
+        .await
+        .unwrap();
+    let ready = restored.recovered_ptlcs().await.unwrap().remove(0);
+    assert_eq!(ready.outcome, RecoveredOutcome::ClaimReady);
+    let claim = ready.exact_claim(&recipient, &fixture.snapshot).unwrap();
+    assert!(capsule::exact_fee(&claim).unwrap() < charged);
+    assert_eq!(ready.claim_proposal(), Some(&capsule.proposal));
+
+    let mut underfunded = exact.proposal;
+    underfunded.output.amount.msats += 100;
+    let authorization = authorize(&underfunded);
+    let capsule = recipient
+        .capsule_with_fee_limit(&fixture.recipient, underfunded, &authorization, charged)
+        .unwrap();
+    assert!(
+        recipient
+            .capsule_anchor(&fixture.recipient, &capsule, &fixture.snapshot)
+            .is_err()
+    );
+}
+
+#[tokio::test]
 async fn root_only_recovery_requires_confirmed_capsule_and_preserves_terminal_history() {
     let fixture = Fixture::new();
     let before = wallet(2).await;

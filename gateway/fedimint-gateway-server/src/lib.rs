@@ -747,7 +747,10 @@ impl Gateway {
         // because the LN RPC will be injected with `GatewayClientGen`.
         let mut registry = ClientModuleInitRegistry::new();
         #[cfg(feature = "experimental-ptlc")]
-        registry.attach(fedimint_simplicity_client::SimplicityClientInit::default());
+        registry.attach(fedimint_simplicity_client::SimplicityClientInit {
+            templates: Arc::new(fedimint_simplicity_client::ptlc::recovery::PtlcTemplates),
+            ..Default::default()
+        });
         registry.attach(MintClientInit);
         registry.attach(MintV2ClientInit);
         registry.attach(WalletClientInit::new(dyn_bitcoin_rpc));
