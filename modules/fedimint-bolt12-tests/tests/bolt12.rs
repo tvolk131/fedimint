@@ -33,7 +33,7 @@ use fedimint_client_module::module::ClientModule as _;
 use fedimint_core::core::{IntoDynInstance as _, OperationId};
 use fedimint_core::db::mem_impl::MemDatabase;
 use fedimint_core::module::{AmountUnit, Amounts, ApiAuth, ApiRequestErased};
-use fedimint_core::secp256k1::{Keypair, PublicKey, SECP256K1, SecretKey};
+use fedimint_core::secp256k1::{Keypair, SECP256K1, SecretKey};
 use fedimint_core::time::duration_since_epoch;
 use fedimint_core::util::{backoff_util, retry};
 use fedimint_core::{Amount, OutPoint, PeerId, sats};
@@ -640,10 +640,6 @@ async fn signing_works_with_one_guardian_offline() -> Result<()> {
 
     Ok(())
 }
-
-/// The public key type is only used through the gateway key.
-#[allow(dead_code)]
-fn _assert_types(_: PublicKey) {}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn generated_preimages_take_over_when_stock_runs_out() -> Result<()> {

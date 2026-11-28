@@ -127,7 +127,7 @@ pub struct Bolt12ClientModule {
     module_api: DynModuleApi,
     bolt12_secret: DerivableSecret,
     gateway_conn: Arc<dyn GatewayConnection + Send + Sync>,
-    #[allow(unused)]
+    #[cfg_attr(not(feature = "cli"), allow(unused))]
     admin_auth: Option<ApiAuth>,
 }
 
